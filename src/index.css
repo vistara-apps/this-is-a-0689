@@ -1,0 +1,55 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: 240 10% 3.9%;
+  --text: 0 0% 98%;
+  --text-muted: 240 5% 64%;
+  --primary: 262 83% 58%;
+  --primary-hover: 262 83% 48%;
+  --accent: 173 80% 40%;
+  --accent-hover: 173 80% 30%;
+  --surface: 240 6% 10%;
+  --surface-hover: 240 6% 14%;
+  --border: 240 4% 16%;
+  --success: 142 76% 36%;
+  --warning: 38 92% 50%;
+  --error: 0 72% 51%;
+}
+
+@layer base {
+  * {
+    border-color: hsl(var(--border));
+  }
+  
+  body {
+    background-color: hsl(var(--bg));
+    color: hsl(var(--text));
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+}
+
+@layer components {
+  .glass-card {
+    @apply bg-surface/50 backdrop-blur-xl border border-border rounded-lg shadow-card;
+  }
+  
+  .glass-card:hover {
+    @apply bg-surface-hover/50 shadow-card-hover;
+  }
+  
+  .metric-card {
+    @apply glass-card p-lg transition-all duration-250;
+  }
+  
+  .loading-shimmer {
+    background: linear-gradient(90deg, 
+      transparent, 
+      hsla(240, 5%, 64%, 0.1), 
+      transparent
+    );
+    background-size: 200% 100%;
+    animation: shimmer 2s linear infinite;
+  }
+}
