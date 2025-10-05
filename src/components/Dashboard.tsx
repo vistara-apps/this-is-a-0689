@@ -1,8 +1,8 @@
-import React from 'react';
 import { GasHeatmap } from './GasHeatmap';
 import { TransactionMetrics } from './TransactionMetrics';
 import { TVLTracker } from './TVLTracker';
 import { ProtocolFeed } from './ProtocolFeed';
+import { ApiAccess } from './ApiAccess';
 
 export function Dashboard() {
   return (
@@ -21,6 +21,7 @@ export function Dashboard() {
       <TransactionMetrics />
       <TVLTracker />
       <ProtocolFeed />
+      <ApiAccess />
     </div>
   );
 }

@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { ChainLogo } from './ui/ChainLogo';
 import { MetricCard } from './ui/MetricCard';
 import { Badge } from './ui/Badge';
 import { TransactionMetric } from '../types';
 import { L2_CHAINS } from '../data/chains';
 import { mockDataService } from '../services/mockData';
-import { Clock, AlertTriangle, Activity, CheckCircle } from 'lucide-react';
+import { Clock, AlertTriangle, Activity, CheckCircle, TrendingUp, TrendingDown, Zap } from 'lucide-react';
 
 export function TransactionMetrics() {
   const [metrics, setMetrics] = useState<TransactionMetric[]>([]);
@@ -50,13 +50,51 @@ export function TransactionMetrics() {
     return `${minutes}m ${remainingSeconds.toFixed(0)}s`;
   };
 
+  // Calculate averages for comparison
+  const avgConfirmationTime = metrics.length > 0 
+    ? metrics.reduce((sum, m) => sum + m.avgConfirmationTime, 0) / metrics.length 
+    : 0;
+  const avgHealthScore = metrics.length > 0 
+    ? metrics.reduce((sum, m) => sum + m.healthScore, 0) / metrics.length 
+    : 0;
+
+  // Helper functions for future use
+  // const getFastestChain = () => {
+  //   if (metrics.length === 0) return null;
+  //   return metrics.reduce((fastest, current) => 
+  //     current.avgConfirmationTime < fastest.avgConfirmationTime ? current : fastest
+  //   );
+  // };
+
+  // const getMostReliableChain = () => {
+  //   if (metrics.length === 0) return null;
+  //   return metrics.reduce((reliable, current) => 
+  //     current.healthScore > reliable.healthScore ? current : reliable
+  //   );
+  // };
+
   return (
     <div className="space-y-lg">
-      <div>
-        <h2 className="text-2xl font-semibold">Transaction Speed & Reliability</h2>
-        <p className="text-text-muted">
-          Live confirmation times and success rates across networks
-        </p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-semibold">Transaction Speed & Reliability</h2>
+          <p className="text-text-muted">
+            Live confirmation times and success rates across networks
+          </p>
+        </div>
+        
+        <div className="flex gap-md">
+          <div className="text-center">
+            <div className="text-sm text-text-muted">Network Average</div>
+            <div className="font-semibold">{formatTime(avgConfirmationTime)}</div>
+          </div>
+          <div className="text-center">
+            <div className="text-sm text-text-muted">Health Score</div>
+            <div className={`font-semibold ${getHealthScoreColor(avgHealthScore)}`}>
+              {Math.round(avgHealthScore)}/100
+            </div>
+          </div>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-lg">
@@ -110,12 +148,48 @@ export function TransactionMetrics() {
                       </span>
                     </div>
 
-                    <div className="pt-sm border-t border-border/50">
+                    <div className="pt-sm border-t border-border/50 space-y-sm">
                       <div className="flex items-center justify-between">
                         <span className="text-sm text-text-muted">Health Score</span>
                         <span className={`font-semibold text-lg ${getHealthScoreColor(metric.healthScore)}`}>
                           {metric.healthScore}/100
                         </span>
+                      </div>
+
+                      {/* Performance indicators */}
+                      <div className="flex items-center gap-2 text-xs">
+                        {metric.avgConfirmationTime < avgConfirmationTime && (
+                          <Badge variant="success" size="sm">
+                            <Zap className="w-3 h-3 mr-1" />
+                            Fast
+                          </Badge>
+                        )}
+                        {metric.healthScore > avgHealthScore && (
+                          <Badge variant="success" size="sm">
+                            <CheckCircle className="w-3 h-3 mr-1" />
+                            Reliable
+                          </Badge>
+                        )}
+                        {metric.failedTxRate < 0.2 && (
+                          <Badge variant="info" size="sm">
+                            Low Fails
+                          </Badge>
+                        )}
+                      </div>
+
+                      {/* Comparison with network average */}
+                      <div className="text-xs text-text-muted">
+                        {metric.avgConfirmationTime < avgConfirmationTime ? (
+                          <span className="flex items-center gap-1 text-success">
+                            <TrendingUp className="w-3 h-3" />
+                            {((avgConfirmationTime - metric.avgConfirmationTime) / avgConfirmationTime * 100).toFixed(0)}% faster than average
+                          </span>
+                        ) : (
+                          <span className="flex items-center gap-1 text-warning">
+                            <TrendingDown className="w-3 h-3" />
+                            {((metric.avgConfirmationTime - avgConfirmationTime) / avgConfirmationTime * 100).toFixed(0)}% slower than average
+                          </span>
+                        )}
                       </div>
                     </div>
                   </div>
