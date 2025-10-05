@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { ChainLogo } from './ui/ChainLogo';
 import { MetricCard } from './ui/MetricCard';
 import { Badge } from './ui/Badge';
@@ -141,7 +141,9 @@ export function ProtocolFeed() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-lg">
         {isLoading ? (
           Array.from({ length: 4 }).map((_, i) => (
-            <MetricCard key={i} isLoading={true} />
+            <MetricCard key={i} isLoading={true}>
+              <div className="h-20" />
+            </MetricCard>
           ))
         ) : (
           filteredProtocols.map(protocol => {
