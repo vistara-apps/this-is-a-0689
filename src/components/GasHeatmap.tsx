@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { ChainLogo } from './ui/ChainLogo';
 import { MetricCard } from './ui/MetricCard';
 import { Badge } from './ui/Badge';
@@ -7,11 +7,14 @@ import { L2_CHAINS } from '../data/chains';
 import { mockDataService } from '../services/mockData';
 import { formatCurrency } from '../utils/format';
 import { useSubscription } from '../contexts/SubscriptionContext';
-import { Zap, AlertCircle, TrendingDown } from 'lucide-react';
+import { Zap, AlertCircle, TrendingDown, Bell } from 'lucide-react';
 
 export function GasHeatmap() {
   const [gasData, setGasData] = useState<GasFeeSnapshot[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [showAlertModal, setShowAlertModal] = useState(false);
+  const [selectedChain, setSelectedChain] = useState<number | null>(null);
+  const [alertThreshold, setAlertThreshold] = useState<number>(0.01);
   const { subscription } = useSubscription();
 
   useEffect(() => {
@@ -55,6 +58,17 @@ export function GasHeatmap() {
 
   const ethereumGas = gasData.find(d => d.chainId === 1);
 
+  const handleSetAlert = (chainId: number) => {
+    setSelectedChain(chainId);
+    setShowAlertModal(true);
+  };
+
+  const handleCreateAlert = () => {
+    // In a real app, this would save to backend
+    alert(`Alert set for ${L2_CHAINS.find(c => c.chainId === selectedChain)?.name}: Notify when gas < ${alertThreshold} gwei`);
+    setShowAlertModal(false);
+  };
+
   return (
     <div className="space-y-lg">
       <div className="flex items-center justify-between">
@@ -66,6 +80,21 @@ export function GasHeatmap() {
               <Badge variant="info" className="ml-2">Updates every 10s</Badge>
             )}
           </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Badge variant="success" size="sm">
+            <div className="w-2 h-2 bg-success rounded-full animate-pulse mr-1"></div>
+            Live
+          </Badge>
+          {subscription === 'premium' && (
+            <button
+              onClick={() => setShowAlertModal(true)}
+              className="flex items-center gap-2 px-3 py-2 bg-primary hover:bg-primary-hover text-white rounded-lg text-sm font-medium transition-colors"
+            >
+              <Bell className="w-4 h-4" />
+              Set Alert
+            </button>
+          )}
         </div>
       </div>
 
@@ -122,6 +151,18 @@ export function GasHeatmap() {
                         </Badge>
                       </div>
                     )}
+
+                    {subscription === 'premium' && (
+                      <div className="pt-sm border-t border-border/50">
+                        <button
+                          onClick={() => handleSetAlert(chain.chainId)}
+                          className="flex items-center gap-1 text-xs text-accent hover:text-accent-hover transition-colors"
+                        >
+                          <Bell className="w-3 h-3" />
+                          Set Alert
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -129,6 +170,60 @@ export function GasHeatmap() {
           );
         })}
       </div>
+
+      {/* Alert Modal */}
+      {showAlertModal && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50">
+          <div className="bg-surface border border-border rounded-lg p-6 max-w-md w-full mx-4">
+            <h3 className="text-lg font-semibold mb-4">Set Gas Alert</h3>
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium mb-2">Chain</label>
+                <select
+                  value={selectedChain || ''}
+                  onChange={(e) => setSelectedChain(Number(e.target.value))}
+                  className="w-full bg-surface border border-border rounded px-3 py-2"
+                >
+                  <option value="">Select a chain</option>
+                  {L2_CHAINS.map(chain => (
+                    <option key={chain.chainId} value={chain.chainId}>
+                      {chain.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-2">
+                  Alert when gas price drops below (gwei)
+                </label>
+                <input
+                  type="number"
+                  step="0.001"
+                  value={alertThreshold}
+                  onChange={(e) => setAlertThreshold(Number(e.target.value))}
+                  className="w-full bg-surface border border-border rounded px-3 py-2"
+                  placeholder="0.01"
+                />
+              </div>
+            </div>
+            <div className="flex gap-3 mt-6">
+              <button
+                onClick={handleCreateAlert}
+                disabled={!selectedChain}
+                className="flex-1 bg-primary hover:bg-primary-hover disabled:opacity-50 text-white px-4 py-2 rounded-lg font-medium transition-colors"
+              >
+                Create Alert
+              </button>
+              <button
+                onClick={() => setShowAlertModal(false)}
+                className="flex-1 bg-surface hover:bg-surface-hover border border-border px-4 py-2 rounded-lg font-medium transition-colors"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

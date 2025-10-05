@@ -1,10 +1,18 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState } from 'react';
 import { UserSubscription } from '../types';
 
 interface SubscriptionContextType {
   subscription: UserSubscription;
   upgradeSubscription: () => void;
   isLoading: boolean;
+  features: {
+    realTimeData: boolean;
+    alerts: boolean;
+    webhooks: boolean;
+    historicalData: boolean;
+    apiAccess: boolean;
+    prioritySupport: boolean;
+  };
 }
 
 const SubscriptionContext = createContext<SubscriptionContextType | undefined>(undefined);
@@ -22,11 +30,21 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
     }, 2000);
   };
 
+  const features = {
+    realTimeData: subscription === 'premium',
+    alerts: subscription === 'premium',
+    webhooks: subscription === 'premium',
+    historicalData: subscription === 'premium',
+    apiAccess: subscription === 'premium',
+    prioritySupport: subscription === 'premium'
+  };
+
   return (
     <SubscriptionContext.Provider value={{
       subscription,
       upgradeSubscription,
-      isLoading
+      isLoading,
+      features
     }}>
       {children}
     </SubscriptionContext.Provider>

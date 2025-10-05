@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { ChainLogo } from './ui/ChainLogo';
 import { MetricCard } from './ui/MetricCard';
 import { Badge } from './ui/Badge';
@@ -23,20 +23,14 @@ export function ProtocolFeed() {
   const [selectedChain, setSelectedChain] = useState<number | 'all'>('all');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedTraction, setSelectedTraction] = useState<string>('all');
+  const [sortBy, setSortBy] = useState<'recent' | 'users' | 'tvl'>('recent');
+  const [showOnlyNew, setShowOnlyNew] = useState(false);
   const { subscription } = useSubscription();
 
   useEffect(() => {
     const fetchData = async () => {
       setIsLoading(true);
       const data = await mockDataService.getProtocols();
-      // Sort by recent launch date and traction
-      data.sort((a, b) => {
-        const tractionScore = { viral: 3, growing: 2, stealth: 1 };
-        const aScore = tractionScore[a.traction] || 0;
-        const bScore = tractionScore[b.traction] || 0;
-        if (aScore !== bScore) return bScore - aScore;
-        return new Date(b.launchDate).getTime() - new Date(a.launchDate).getTime();
-      });
       setProtocols(data);
       setIsLoading(false);
     };
@@ -46,12 +40,29 @@ export function ProtocolFeed() {
     return () => clearInterval(interval);
   }, []);
 
-  const filteredProtocols = protocols.filter(protocol => {
-    if (selectedChain !== 'all' && protocol.chainId !== selectedChain) return false;
-    if (selectedCategory !== 'all' && protocol.category !== selectedCategory) return false;
-    if (selectedTraction !== 'all' && protocol.traction !== selectedTraction) return false;
-    return true;
-  });
+  const filteredAndSortedProtocols = protocols
+    .filter(protocol => {
+      if (selectedChain !== 'all' && protocol.chainId !== selectedChain) return false;
+      if (selectedCategory !== 'all' && protocol.category !== selectedCategory) return false;
+      if (selectedTraction !== 'all' && protocol.traction !== selectedTraction) return false;
+      if (showOnlyNew && getDaysAgo(protocol.launchDate) > 7) return false;
+      return true;
+    })
+    .sort((a, b) => {
+      switch (sortBy) {
+        case 'users':
+          return b.users24h - a.users24h;
+        case 'tvl':
+          return (b.tvl || 0) - (a.tvl || 0);
+        case 'recent':
+        default:
+          const tractionScore = { viral: 3, growing: 2, stealth: 1 };
+          const aScore = tractionScore[a.traction] || 0;
+          const bScore = tractionScore[b.traction] || 0;
+          if (aScore !== bScore) return bScore - aScore;
+          return new Date(b.launchDate).getTime() - new Date(a.launchDate).getTime();
+      }
+    });
 
   const getTractionBadge = (traction: string) => {
     switch (traction) {
@@ -94,57 +105,87 @@ export function ProtocolFeed() {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap gap-md items-center p-md bg-surface/50 rounded-lg border border-border">
-        <div className="flex items-center gap-2">
-          <Filter className="w-4 h-4 text-text-muted" />
-          <span className="text-sm font-medium">Filters:</span>
+      <div className="space-y-4">
+        <div className="flex flex-wrap gap-md items-center p-md bg-surface/50 rounded-lg border border-border">
+          <div className="flex items-center gap-2">
+            <Filter className="w-4 h-4 text-text-muted" />
+            <span className="text-sm font-medium">Filters:</span>
+          </div>
+
+          <select 
+            value={selectedChain} 
+            onChange={(e) => setSelectedChain(e.target.value === 'all' ? 'all' : Number(e.target.value))}
+            className="bg-surface border border-border rounded px-3 py-1 text-sm"
+          >
+            <option value="all">All Chains</option>
+            {L2_CHAINS.map(chain => (
+              <option key={chain.chainId} value={chain.chainId}>
+                {chain.shortName}
+              </option>
+            ))}
+          </select>
+
+          <select 
+            value={selectedCategory} 
+            onChange={(e) => setSelectedCategory(e.target.value)}
+            className="bg-surface border border-border rounded px-3 py-1 text-sm"
+          >
+            <option value="all">All Categories</option>
+            <option value="DeFi">DeFi</option>
+            <option value="NFT">NFT</option>
+            <option value="Gaming">Gaming</option>
+            <option value="Social">Social</option>
+            <option value="Infrastructure">Infrastructure</option>
+          </select>
+
+          <select 
+            value={selectedTraction} 
+            onChange={(e) => setSelectedTraction(e.target.value)}
+            className="bg-surface border border-border rounded px-3 py-1 text-sm"
+          >
+            <option value="all">All Traction</option>
+            <option value="viral">Viral</option>
+            <option value="growing">Growing</option>
+            <option value="stealth">Stealth</option>
+          </select>
+
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={showOnlyNew}
+              onChange={(e) => setShowOnlyNew(e.target.checked)}
+              className="rounded"
+            />
+            New (7 days)
+          </label>
         </div>
 
-        <select 
-          value={selectedChain} 
-          onChange={(e) => setSelectedChain(e.target.value === 'all' ? 'all' : Number(e.target.value))}
-          className="bg-surface border border-border rounded px-3 py-1 text-sm"
-        >
-          <option value="all">All Chains</option>
-          {L2_CHAINS.map(chain => (
-            <option key={chain.chainId} value={chain.chainId}>
-              {chain.shortName}
-            </option>
-          ))}
-        </select>
-
-        <select 
-          value={selectedCategory} 
-          onChange={(e) => setSelectedCategory(e.target.value)}
-          className="bg-surface border border-border rounded px-3 py-1 text-sm"
-        >
-          <option value="all">All Categories</option>
-          <option value="DeFi">DeFi</option>
-          <option value="NFT">NFT</option>
-          <option value="Gaming">Gaming</option>
-          <option value="Social">Social</option>
-          <option value="Infrastructure">Infrastructure</option>
-        </select>
-
-        <select 
-          value={selectedTraction} 
-          onChange={(e) => setSelectedTraction(e.target.value)}
-          className="bg-surface border border-border rounded px-3 py-1 text-sm"
-        >
-          <option value="all">All Traction</option>
-          <option value="viral">Viral</option>
-          <option value="growing">Growing</option>
-          <option value="stealth">Stealth</option>
-        </select>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-medium">Sort by:</span>
+            <select 
+              value={sortBy} 
+              onChange={(e) => setSortBy(e.target.value as 'recent' | 'users' | 'tvl')}
+              className="bg-surface border border-border rounded px-3 py-1 text-sm"
+            >
+              <option value="recent">Recent & Trending</option>
+              <option value="users">24h Users</option>
+              <option value="tvl">TVL</option>
+            </select>
+          </div>
+          <div className="text-sm text-text-muted">
+            {filteredAndSortedProtocols.length} protocols found
+          </div>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-lg">
         {isLoading ? (
           Array.from({ length: 4 }).map((_, i) => (
-            <MetricCard key={i} isLoading={true} />
+            <MetricCard key={i} isLoading={true}><div /></MetricCard>
           ))
         ) : (
-          filteredProtocols.map(protocol => {
+          filteredAndSortedProtocols.map(protocol => {
             const chain = L2_CHAINS.find(c => c.chainId === protocol.chainId);
             if (!chain) return null;
 
@@ -261,7 +302,7 @@ export function ProtocolFeed() {
         )}
       </div>
 
-      {filteredProtocols.length === 0 && !isLoading && (
+      {filteredAndSortedProtocols.length === 0 && !isLoading && (
         <div className="text-center py-xl">
           <p className="text-text-muted">No protocols found matching your filters.</p>
         </div>
